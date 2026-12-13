@@ -9,60 +9,37 @@
 
 ## 使い方
 
+結果は画面に出るだけ（ファイル保存・クリップボードへのコピーはしない）。コンソールからコピーして Obsidian に貼る。
+
 ### Proxmox（root で実行）
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/MukyouKano/sv-inv/main/proxmox/collect.sh)"
 ```
 
-- 画面に Markdown を出力し、カレントディレクトリに `<ホスト名>.md` を保存する。
-- オプション（環境変数）:
-
-```bash
-OUT_DIR=/root SHOW_GLOBAL_IP=1 ISP=eo bash -c "$(curl -fsSL https://raw.githubusercontent.com/MukyouKano/sv-inv/main/proxmox/collect.sh)"
-```
-
-| 変数 | 内容 | 既定 |
-|---|---|---|
-| `OUT_DIR` | 保存先ディレクトリ | カレントディレクトリ |
-| `NO_SAVE=1` | 保存せず画面出力のみ | 保存する |
-| `SHOW_GLOBAL_IP=1` | グローバルIPを取得して記載 | 伏せ字 |
-| `ISP` | グローバルIPの後ろに付ける回線名 | なし |
-
-### Windows（管理者 PowerShell 推奨）
+### Windows（管理者 PowerShell）
 
 ```powershell
 iex ([Text.Encoding]::UTF8.GetString((iwr -useb https://raw.githubusercontent.com/MukyouKano/sv-inv/main/windows/collect.ps1).RawContentStream.ToArray()).TrimStart([char]0xFEFF))
 ```
 
-- 画面に出力し、**クリップボードにコピー**し、デスクトップに `<コンピューター名>.md` を保存する。
-- 文字化けを防ぐため、`irm | iex` ではなく UTF-8 として明示的に読み込んでいる。
-- オプション（環境変数。実行前に設定）:
+PowerShell 5.1 の `irm | iex` は日本語が文字化けするため、UTF-8 として明示的に読み込んでいる。
 
-```powershell
-$env:SVINV_OUT = 'C:\Obsidian\02-knowledge\Computer\Server'   # 保存先
-$env:SVINV_NOSAVE = '1'      # 保存しない
-$env:SVINV_GLOBALIP = '1'    # グローバルIPを記載
-$env:SVINV_ISP = 'eo'        # 回線名
-```
+## 出力内容
 
-## 収集する項目
+Obsidian のサーバーノートテンプレートと同じ構成で出力する。自動で埋まる項目:
 
-| 区分 | 内容 |
-|---|---|
-| 基本 | 機種・シリアル、マザーボード型番・Rev・シリアル、BIOS バージョン・日付 |
-| CPU / RAM | CPU 型番・コア/スレッド数、DIMM ごとのスロット・容量・規格・速度・メーカー・型番・シリアル、空きスロット、最大搭載量 |
-| GPU | 型番（Windows はドライバのバージョンも） |
-| ストレージ | 型番・容量・シリアル・接続（SATA ポート / NVMe / USB）・SMART 状態・稼働時間・用途（ZFS プール / LVM / マウント先 / ドライブ文字） |
-| 拡張スロット | スロット名・空き/使用中・搭載デバイス（Proxmox のみ自動）、PCI デバイス一覧 |
-| ネットワーク | IF 名・最大速度・リンク速度・チップ・ドライバ・MAC・IP・ブリッジ・WoL、ゲートウェイ / DNS、Tailscale IP |
-| ソフトウェア | PVE / PBS / OS バージョン、カーネル、稼働時間、クラスタ、HA、pvesm ストレージ、ZFS プール、VM / CT 一覧、PBS データストア、Hyper-V VM、WSL |
-| BIOS | ブートモード、Secure Boot、VT-x、VT-d / IOMMU（Linux のみ）、TPM |
+- frontmatter: hostname / os / model
+- 概要: 稼働VM/CT、クラスタ、バックアップ先（PBS ストレージ）
+- ハードウェア: OS、機種・S/N、マザーボード・S/N、BIOS、CPU、RAM（スロット別の型番・S/N・空き）、GPU
+- ストレージ: 型番・容量・S/N・接続・用途、ZFS / LVM 構成
+- 拡張スロット: 空き / 使用中、搭載デバイスのチップ（Proxmox のみ）
+- ネットワーク: IF・最大速度・チップ・MAC・IP・ブリッジ、Tailscale IP
+- ソフトウェア / BIOS設定: バージョン、カーネル、WoL、VT-x / VT-d、Secure Boot
 
-電源の型番・消費電力・設置場所・購入情報などは自動では取れないため、空欄のまま出力される。
+role・location・PSU・消費電力・スイッチポートなどは空欄のまま出るので手で記入する。
 
 ## 注意
 
-- 出力には**シリアル番号と MAC アドレス**が含まれる。公開リポジトリの Issue などに貼らないこと。
-- 再実行すると同名ファイルを上書きする。Obsidian 側で手入力した項目（role / location など）は、差分を見てマージすること。
+- 出力には**シリアル番号と MAC アドレス**が含まれる。Issue などに貼らないこと。
 - `.sh` は LF、`.ps1` は CRLF + BOM で保存すること（`.gitattributes` で固定済み）。
